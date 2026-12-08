@@ -366,3 +366,9 @@ npm run dev   (+ manual browser smoke check of the phase's real flow)
 
 Record all notable failures and follow-up decisions in this document before
 starting the next phase.
+
+## Evidence-aware verdicts (v2)
+- [x] Exclude unavailable scores, including QR-only evidence, from classification.
+- [x] Preserve a measured zero and show weighted contributions on scored reports.
+- [x] Verify empty, partial and complete evidence cases.
+Apply scripts/sql/evidence-verdicts.sql with psql autocommit before deployment. Historical v1 scores with usable primary evidence retain their recorded policy. Run node scripts/test-evidence.mjs with Node 24 to verify scoring.
