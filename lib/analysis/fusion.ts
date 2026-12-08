@@ -1,4 +1,4 @@
-import type { AnySignal, FusionResult, RiskLabel } from "./types";
+import type { FusionResult, RiskLabel } from "./types";
 
 /**
  * Weights (v1 policy from scope.md):
@@ -13,7 +13,14 @@ import type { AnySignal, FusionResult, RiskLabel } from "./types";
  * 55 – 79:  Likely phishing
  * 80 – 100: Confirmed phishing
  */
-export function fuseRiskScores(signals: readonly AnySignal[]): FusionResult {
+type ScoreEvidence = {
+  stream: string;
+  score: number | null;
+  unavailable?: string | null;
+};
+
+export function fuseRiskScores(evidence: readonly ScoreEvidence[]): FusionResult {
+  const signals = evidence.filter(s => !s.unavailable && Number.isFinite(s.score));
   const linguisticSignal = signals.find((s) => s.stream === "linguistic");
   const infrastructureSignal = signals.find((s) => s.stream === "infrastructure");
   const visualSignal = signals.find((s) => s.stream === "visual");
@@ -58,7 +65,7 @@ export function fuseRiskScores(signals: readonly AnySignal[]): FusionResult {
 
   // QR bonus evaluation
   let qrBonus = 0;
-  if (qrSignal && qrSignal.score !== null) {
+  if (availableStreams.length > 0 && qrSignal && qrSignal.score !== null) {
     // If QR payload is suspicious or adds penalty
     qrBonus = Math.round((qrSignal.score * 0.10) * 10) / 10;
     weightedSum += qrBonus;
@@ -78,9 +85,9 @@ export function fuseRiskScores(signals: readonly AnySignal[]): FusionResult {
   }
 
   return {
-    score: finalScore,
-    label,
-    weightsVersion: "v1",
+    score: availableStreams.length ? finalScore : null,
+    label: availableStreams.length ? label : "insufficient_evidence",
+    weightsVersion: "v2",
     breakdown: {
       linguisticContribution,
       infrastructureContribution,
