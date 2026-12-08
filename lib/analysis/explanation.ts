@@ -10,6 +10,9 @@ export async function generateExplanation(
   fusion: FusionResult,
   signals: readonly AnySignal[]
 ): Promise<string> {
+  if (fusion.score === null) {
+    return "No primary analysis stream produced a usable score. Try submitting readable text or a clearer image before acting on this item.";
+  }
   const apiKey = process.env.OPENROUTER_KEY;
   if (!apiKey) {
     return generateFallbackExplanation(fusion, signals);
@@ -145,7 +148,7 @@ function generateFallbackExplanation(
     parts.push("No significant suspicious indicators or active threats were found across the analysed signal streams.");
   }
 
-  if (fusion.score >= 55) {
+  if (fusion.score !== null && fusion.score >= 55) {
     parts.push("Recommendation: Do not click any links, open attachments, or input personal credentials or payment details.");
   } else {
     parts.push("Recommendation: Always verify the sender address and domain spelling before interacting with unexpected requests.");

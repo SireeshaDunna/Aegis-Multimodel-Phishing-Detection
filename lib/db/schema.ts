@@ -33,6 +33,7 @@ export const statusEnum = pgEnum("status", [
 export const labelEnum = pgEnum("label", [
   "safe",
   "suspicious",
+  "insufficient_evidence",
   "likely_phishing",
   "confirmed_phishing",
 ]);
@@ -91,7 +92,7 @@ export const reports = pgTable("reports", {
     .unique()
     .references(() => analyses.id, { onDelete: "cascade" }),
   /** Deterministic weighted score 0–100 */
-  score: real("score").notNull(),
+  score: real("score"),
   label: labelEnum("label").notNull(),
   /** Signal weights version used for fusion */
   weightsVersion: text("weights_version").notNull().default("v1"),

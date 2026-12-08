@@ -1,6 +1,6 @@
 export type InputType = "url" | "sms" | "image" | "document";
 
-export type RiskLabel = "safe" | "suspicious" | "likely_phishing" | "confirmed_phishing";
+export type RiskLabel = "insufficient_evidence" | "safe" | "suspicious" | "likely_phishing" | "confirmed_phishing";
 
 export interface ArtifactResult {
   kind: "qr" | "url" | "text";
@@ -87,7 +87,7 @@ export interface QRSignal {
 export type AnySignal = LinguisticSignal | InfrastructureSignal | VisualSignal | QRSignal;
 
 export interface FusionResult {
-  score: number; // 0 - 100
+  score: number | null; // null when no primary stream was measured
   label: RiskLabel;
   weightsVersion: string;
   breakdown: {

@@ -20,6 +20,7 @@ export const metadata: Metadata = {
 const cardShadow = "0 3px 9.1px #3f4a7e0d, 0 1px 29px #3f4a7e1a";
 
 const LABEL_CONFIG = {
+  insufficient_evidence: { label: "Insufficient evidence", icon: Shield, color: "var(--muted-foreground)" },
   safe: { label: "Safe", icon: ShieldCheck, color: "rgb(43, 167, 255)" },
   suspicious: { label: "Suspicious", icon: Shield, color: "rgb(254, 136, 27)" },
   likely_phishing: { label: "Likely Phishing", icon: ShieldAlert, color: "rgb(202, 69, 255)" },
