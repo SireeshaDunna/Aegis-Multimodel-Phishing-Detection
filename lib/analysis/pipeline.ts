@@ -222,17 +222,7 @@ export const analysisGraph = workflow.compile();
 export async function runAnalysisPipeline(input: PipelineInput): Promise<AnalysisPipelineResult> {
   const finalState = await analysisGraph.invoke({ input });
 
-  const fusion = finalState.fusion || {
-    score: 0,
-    label: "safe",
-    weightsVersion: "v1",
-    breakdown: {
-      linguisticContribution: 0,
-      infrastructureContribution: 0,
-      visualContribution: 0,
-      qrBonus: 0,
-    },
-  };
+  const fusion = finalState.fusion ?? fuseRiskScores(finalState.signals);
 
   const attackChain = reconstructAttackChain({
     inputType: input.inputType,
