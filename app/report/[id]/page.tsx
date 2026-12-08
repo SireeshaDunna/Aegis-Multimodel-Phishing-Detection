@@ -3,6 +3,7 @@ import { auth } from "@clerk/nextjs/server";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { db } from "@/lib/db";
+import { fuseRiskScores } from "@/lib/analysis/fusion";
 import { analyses, reports, signals, artifacts } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import {
@@ -34,6 +35,12 @@ export async function generateMetadata({
 }
 
 const LABEL_CONFIG = {
+  insufficient_evidence: {
+    label: "Insufficient evidence",
+    badge: "border-border bg-card text-foreground",
+    icon: Shield,
+    description: "No primary analysis stream produced a usable risk score.",
+  },
   safe: {
     label: "Safe",
     badge: "border-border bg-card text-foreground",
@@ -154,6 +161,7 @@ export default async function ReportPage({
       .where(eq(artifacts.analysisId, id));
   }
 
+  const evidence = fuseRiskScores(signalRows);
   const infraSignal = signalRows.find((s) => s.stream === "infrastructure");
   const visualSignal = signalRows.find((s) => s.stream === "visual");
 
@@ -253,7 +261,7 @@ export default async function ReportPage({
                           {cfg.label}
                         </span>
                         <span className="text-xs text-muted-foreground">
-                          Score {Math.round(reportData.score)} / 100
+                          {reportData.score === null ? "Unscored" : "Composite risk score"}
                         </span>
                       </div>
                       <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
@@ -263,14 +271,30 @@ export default async function ReportPage({
 
                     <div className="flex items-baseline gap-2 rounded-xl border border-border bg-muted/40 px-5 py-3">
                       <span className="text-3xl font-extrabold tracking-tight text-foreground">
-                        {Math.round(reportData.score)}
+                        {reportData.score === null ? "—" : Math.round(reportData.score)}
                       </span>
                       <span className="text-xs font-semibold text-muted-foreground">
-                        / 100
+                        {reportData.score === null ? "" : "/ 100"}
                       </span>
                     </div>
                   </div>
 
+                  {reportData.weightsVersion === "v2" && (
+                    <section className="mt-5 border-t border-border pt-4">
+                      <h2 className="font-semibold">Evidence behind this verdict</h2>
+                      <p className="text-sm text-muted-foreground">Available primary streams share the base weight. QR evidence can add up to ten points once a primary score exists.</p>
+                      <ul className="mt-2 space-y-1 text-sm">
+                        {(["linguistic", "infrastructure", "visual", "qr"] as const).map(stream => {
+                          const row = signalRows.find(signal => signal.stream === stream);
+                          const points = stream === "qr" ? evidence.breakdown.qrBonus : evidence.breakdown[`${stream}Contribution`];
+                          return <li key={stream}><strong className="capitalize">{stream}</strong>{" · "}{
+                            !row ? "No result recorded" : row.unavailable || row.score === null ? "Unavailable" :
+                            `${row.score}/100 · ${points} points contributed`
+                          }</li>;
+                        })}
+                      </ul>
+                    </section>
+                  )}
                   {/* Cleaned Executive Summary with Highlights */}
                   {reportData.explanation && (
                     <div className="mt-5 rounded-xl border border-border bg-muted/30 p-5">
